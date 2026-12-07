@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff8cc6">
+<title>You've got mail!</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff2e97' d='M1 0h2v1h2V0h2v1h1v3H7v1H6v1H5v1H3V6H2V5H1V4H0V1h1z'/%3E%3C/svg%3E">
+<style>
+/* ---------- palette + sizing ---------- */
+:root{
+  --hot:#ff2e97; --pink:#ff8cc6; --baby:#ffd6ea; --blush:#fff0f7; --lav:#c9b3ff; --ink:#b3136e;
+
+  --vh:1vh;
+  --winW:min(94vw,460px);
+  --winH:min(calc(var(--vh)*92),720px);
+  /* W/H = the open card, E/Eh = the envelope, s = card scale while it is inside the envelope */
+  --W:min(calc(var(--winW) - 48px),calc((var(--winH) - 152px)*.75));
+  --H:calc(var(--W)*4/3);
+  --E:calc(var(--W)*.75);
+  --Eh:calc(var(--E)*2/3);
+  --s:.54;
+  --d0:calc(var(--E)*.36);
+  --star:polygon(42.86% 0,57.14% 0,57.14% 28.57%,71.43% 28.57%,71.43% 42.86%,100% 42.86%,100% 57.14%,71.43% 57.14%,71.43% 71.43%,57.14% 71.43%,57.14% 100%,42.86% 100%,42.86% 71.43%,28.57% 71.43%,28.57% 57.14%,0 57.14%,0 42.86%,28.57% 42.86%,28.57% 28.57%,42.86% 28.57%);
+}
+@supports (height:1dvh){ :root{ --vh:1dvh; } }
+@media (max-height:500px){ :root{ --winH:calc(var(--vh)*98); } }   /* phone held sideways */
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  display:grid;place-items:center;overflow:hidden;
+  background:#ffcfe6;
+  background:conic-gradient(#ffc2df 25%,#ffd9ec 0 50%,#ffc2df 0 75%,#ffd9ec 0) 0 0/48px 48px;
+  font:14px/1.2 "Courier New",monospace;color:var(--ink);
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+  touch-action:manipulation;
+}
+svg{display:block}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- the window ---------- */
+.win{
+  position:relative;width:var(--winW);height:var(--winH);
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:8px;
+  background:var(--baby);
+  box-shadow:inset -2px -2px 0 var(--ink),inset 2px 2px 0 #fff,inset -4px -4px 0 var(--pink),inset 4px 4px 0 var(--blush),8px 8px 0 rgba(179,19,110,.22);
+}
+.bar{
+  display:flex;align-items:center;gap:8px;height:30px;padding:0 4px 0 8px;color:#fff;
+  background:linear-gradient(90deg,var(--hot),#ff78bd 55%,var(--lav));
+}
+.ttl{flex:1;min-width:0;margin:0;overflow:hidden;filter:drop-shadow(1px 1px 0 rgba(179,19,110,.7))}
+.ctl{display:flex;gap:3px}
+.ctl i{
+  width:20px;height:18px;display:grid;place-items:center;background:var(--baby);color:var(--ink);
+  box-shadow:inset -1px -1px 0 var(--ink),inset 1px 1px 0 #fff,inset -2px -2px 0 var(--pink),inset 2px 2px 0 var(--blush);
+}
+.stage{
+  position:relative;overflow:hidden;
+  background:#ffeaf4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc4e2' d='M12 8h2v4h4v2h-4v4h-2v-4H8v-2h4z'/%3E%3Cpath fill='%23dccbff' d='M50 42h2v2h2v2h-2v2h-2v-2h-2v-2h2z'/%3E%3Cpath fill='%23fff' d='M34 24h2v2h-2zM58 12h2v2h-2zM20 54h2v2h-2zM4 36h2v2H4z'/%3E%3C/svg%3E") 0 0/72px 72px;
+  box-shadow:inset 2px 2px 0 var(--ink),inset -2px -2px 0 #fff,inset 4px 4px 0 var(--pink),inset -4px -4px 0 var(--blush);
+}
+.foot{display:flex;align-items:stretch;gap:6px;height:40px}
+.well{
+  flex:1;display:flex;align-items:center;gap:7px;padding:0 12px;
+  box-shadow:inset 2px 2px 0 var(--pink),inset -2px -2px 0 #fff;
+}
+.btn{
+  visibility:hidden;display:inline-flex;align-items:center;padding:0 16px;border:0;cursor:pointer;
+  font:inherit;color:var(--ink);background:var(--baby);
+  box-shadow:inset -2px -2px 0 var(--ink),inset 2px 2px 0 #fff,inset -4px -4px 0 var(--pink),inset 4px 4px 0 var(--blush);
+}
+.btn:active{box-shadow:inset 2px 2px 0 var(--ink),inset -2px -2px 0 #fff,inset 4px 4px 0 var(--pink),inset -4px -4px 0 var(--blush)}
+.btn:active svg{transform:translate(1px,1px)}
+.btn:focus-visible,.hit:focus-visible{outline:2px dotted var(--ink);outline-offset:-8px}
+.is-done .btn{visibility:visible;animation:popin .3s steps(3) both}
+@keyframes popin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- scene 1: the envelope ---------- */
+.scene{
+  position:absolute;left:50%;top:50%;width:var(--E);height:var(--Eh);
+  margin:calc(var(--Eh)/-2) 0 0 calc(var(--E)/-2);
+  transform:translateY(0);transition:transform .35s ease-out;
+}
+.idle .scene{animation:bob 1.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(5px)}50%{transform:translateY(-9px)}}
+
+.env{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .4s}
+.env canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
+.back{z-index:0}
+.pocket{z-index:3}
+.flap{
+  z-index:4;transform-origin:50% 0;transform:perspective(700px) rotateX(0deg);
+  transition:transform .5s ease-in-out,z-index 0s .25s,opacity .4s;
+}
+.flap canvas{transition:opacity 0s .25s}
+.flap .in{opacity:0}
+
+.shade{
+  position:absolute;left:50%;top:calc(50% + var(--Eh)/2 + 12px);
+  width:calc(var(--E)*.7);height:10px;margin-left:calc(var(--E)*-.35);
+  border-radius:50%;background:rgba(179,19,110,.18);
+}
+.idle .shade{animation:shade 1.5s ease-in-out infinite}
+@keyframes shade{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.8);opacity:.55}}
+
+.label{
+  position:absolute;left:0;right:0;top:calc(50% + var(--Eh)/2 + 34px);
+  display:flex;justify-content:center;color:var(--hot);filter:drop-shadow(3px 3px 0 #fff);
+}
+.idle .label{animation:blink 1s steps(1) infinite}
+@keyframes blink{0%{opacity:1}60%,100%{opacity:0}}
+.win:not(.idle) .label,.win:not(.idle) .shade,.replaying .label{display:none}
+
+.hit{position:absolute;left:0;top:0;width:100%;height:100%;z-index:10;padding:0;border:0;background:none;cursor:pointer}
+.win:not(.idle) .hit,.replaying .hit{display:none}
+
+/* ---------- scene 2: flap opens, card slides out and grows ---------- */
+.card{
+  position:absolute;left:50%;bottom:0;z-index:2;visibility:hidden;
+  width:var(--W);height:var(--H);margin-left:calc(var(--W)/-2);
+  transform-origin:50% 100%;
+  transform:translateY(var(--d0)) scale(var(--s));
+  /* the bottom inset hides whatever hangs below the envelope while the card is still inside it */
+  clip-path:inset(-60px -60px calc(var(--d0)/var(--s)) -60px);
+  background:#fffafd;border:6px solid;border-color:#fff #ff9fd0 #ff9fd0 #fff;
+  box-shadow:0 0 0 2px var(--ink),8px 8px 0 rgba(179,19,110,.2);
+}
+.card::before{content:"";position:absolute;left:7px;top:7px;right:7px;bottom:7px;border:2px dotted var(--lav)}
+.art{position:absolute;left:0;top:0;width:100%;height:100%}
+
+.is-open .flap{transform:perspective(700px) rotateX(180deg);z-index:1}
+.is-open .flap .out{opacity:0}
+.is-open .flap .in{opacity:1}
+.is-open .card{visibility:visible}
+
+.is-slide .scene{transform:translateY(calc(var(--E)*.35));transition:transform .85s cubic-bezier(.5,0,.2,1)}
+.is-slide .card{
+  transform:translateY(calc(var(--d0) - var(--E)*1.02)) scale(var(--s));
+  clip-path:inset(-60px -60px calc((var(--d0) - var(--E)*1.02)/var(--s)) -60px);
+  transition:transform .85s cubic-bezier(.5,0,.2,1),clip-path .85s cubic-bezier(.5,0,.2,1);
+}
+
+.is-rise .card{
+  z-index:6;clip-path:inset(-60px);
+  transform:translateY(calc((var(--H) - var(--Eh))/2 - var(--E)*.35)) scale(1);
+  transition:transform .75s cubic-bezier(.25,1.12,.4,1);
+}
+.is-rise .env{opacity:0}
+
+.no-anim,.no-anim *{transition:none!important}
+
+/* ---------- scene 3: the drawing ---------- */
+.ink{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.stem{stroke:#2f9d6c;stroke-width:2.6}
+.leaf{stroke:#2f9d6c;stroke-width:2}
+.rose{stroke:#d6247f;stroke-width:2}
+.bow{stroke:#8f6fe0;stroke-width:2}
+.w-out{stroke:#c2187a;stroke-width:5}
+.w-in{stroke:#fffafd;stroke-width:2.5}
+.fill{opacity:0}
+
+.is-draw .ink{animation:draw var(--t,.4s) cubic-bezier(.4,.1,.4,1) var(--d,0s) forwards}
+.is-draw .fill{animation:fade .6s ease-out var(--d,0s) forwards}
+.is-draw .w-in{animation:draw var(--t,.4s) cubic-bezier(.4,.1,.4,1) var(--d,0s) forwards,tint .5s ease-out 5.3s forwards}
+@keyframes draw{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes fade{to{opacity:1}}
+@keyframes tint{to{stroke:#ff4fa3}}
+
+/* ---------- sparkles ---------- */
+.fx{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:99}
+.sp{
+  position:absolute;width:var(--z);height:var(--z);margin:calc(var(--z)/-2) 0 0 calc(var(--z)/-2);
+  filter:drop-shadow(1px 1px 0 rgba(179,19,110,.45));
+}
+.sp b{display:block;width:100%;height:100%;background:var(--c);clip-path:var(--star)}
+.sp.trail{animation:trail .75s ease-out forwards}
+.sp.pop{animation:pop .7s steps(7) forwards}
+@keyframes trail{from{transform:none;opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+@keyframes pop{0%{transform:scale(0)}40%{transform:scale(1.2)}100%{transform:scale(0)}}
+
+@media (max-width:359px){ .ctl i:not(:last-child){display:none} }
+@media (prefers-reduced-motion:reduce){
+  .idle .scene,.idle .shade,.idle .label{animation:none}
+}
+</style>
+</head>
+<body>
+
+<main class="win idle" id="win">
+  <header class="bar">
+    <svg viewBox="0 0 8 7" width="16" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M1 0h2v1h2V0h2v1h1v3H7v1H6v1H5v1H3V6H2V5H1V4H0V1h1z"/></svg>
+    <h1 class="ttl" data-px="YOU'VE GOT MAIL!" data-s="2" data-label="You've got mail!"></h1>
+    <span class="ctl" aria-hidden="true"><i data-px="_" data-s="1"></i><i data-px="#" data-s="1"></i><i data-px="X" data-s="1"></i></span>
+  </header>
+
+  <section class="stage">
+    <div class="shade"></div>
+    <div class="scene" id="scene">
+      <div class="env back"><canvas id="cBack"></canvas></div>
+      <div class="env flap"><canvas id="cOut" class="out"></canvas><canvas id="cIn" class="in"></canvas></div>
+      <div class="card" id="card">
+        <svg class="art" id="art" viewBox="0 0 300 400" role="img" aria-label="Te amo, written above three pink roses"></svg>
+      </div>
+      <div class="env pocket"><canvas id="cPocket"></canvas></div>
+    </div>
+    <div class="label" role="img" data-px="CLICK HERE!" data-s="3" data-label="Click here!"></div>
+    <button class="hit" id="hit" type="button" aria-label="Open the envelope"></button>
+    <noscript><p style="position:absolute;left:0;right:0;bottom:16px;margin:0;text-align:center">Te amo &hearts;</p></noscript>
+  </section>
+
+  <footer class="foot">
+    <div class="well" aria-hidden="true">
+      <svg viewBox="0 0 8 7" width="16" height="14" shape-rendering="crispEdges"><path fill="#ff2e97" d="M1 0h2v1h2V0h2v1h1v3H7v1H6v1H5v1H3V6H2V5H1V4H0V1h1z"/></svg>
+      <svg viewBox="0 0 8 7" width="16" height="14" shape-rendering="crispEdges"><path fill="#ff8cc6" d="M1 0h2v1h2V0h2v1h1v3H7v1H6v1H5v1H3V6H2V5H1V4H0V1h1z"/></svg>
+      <svg viewBox="0 0 8 7" width="16" height="14" shape-rendering="crispEdges"><path fill="#c9b3ff" d="M1 0h2v1h2V0h2v1h1v3H7v1H6v1H5v1H3V6H2V5H1V4H0V1h1z"/></svg>
+    </div>
+    <button class="btn" id="replay" type="button" data-px="REPLAY" data-s="2" data-label="Replay"></button>
+  </footer>
+</main>
+
+<div class="fx" id="fx" aria-hidden="true"></div>
+<p class="sr" id="say" aria-live="polite"></p>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const win = $('#win'), scene = $('#scene'), card = $('#card'), art = $('#art'),
+        hit = $('#hit'), replay = $('#replay'), fx = $('#fx'), say = $('#say');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  /* ---------------------------------------------------------------
+     1. Built-in 5x7 bitmap font (no web font needed).
+        Each glyph is 7 rows; a row is one base-32 digit = 5 pixels.
+     --------------------------------------------------------------- */
+  const GLYPHS = {
+    A:'ehhvhhh', B:'uhhuhhu', C:'ehggghe', D:'uhhhhhu', E:'vgguggv', F:'vgguggg', G:'ehgnhhf',
+    H:'hhhvhhh', I:'e44444e', J:'72222ic', K:'hikokih', L:'ggggggv', M:'hrllhhh', N:'hpljhhh',
+    O:'ehhhhhe', P:'uhhuggg', Q:'ehhhlid', R:'uhhukih', S:'fgge11u', T:'v444444', U:'hhhhhhe',
+    V:'hhhhha4', W:'hhhllrh', X:'hha4ahh', Y:'hha4444', Z:'v1248gv',
+    0:'ehjlphe', 1:'4c4444e', 2:'eh1248v', 3:'u11e11u', 4:'26aiv22', 5:'vgu11he', 6:'68guhhe',
+    7:'v124888', 8:'ehhehhe', 9:'ehhf12c',
+    '!':'4444404', "'":'4480000', '.':'00000cc', ',':'0000c48', '?':'eh12404', '-':'000e000',
+    ':':'0cc0cc0', '_':'000000v', '#':'vhhhhhv', '♥':'avvve40', ' ':'0000000'
+  };
+  document.querySelectorAll('[data-px]').forEach(el => {
+    const text = el.dataset.px.toUpperCase();
+    let scale = +el.dataset.s || 2;
+    if (scale > 2 && innerWidth < 340) scale = 2;
+    let d = '', x = 0;
+    for (const ch of text) {
+      const rows = GLYPHS[ch] || GLYPHS[' '];
+      for (let r = 0; r < 7; r++) {
+        const bits = parseInt(rows[r], 32);
+        for (let c = 0; c < 5; c++) if (bits >> (4 - c) & 1) d += `M${x + c} ${r}h1v1h-1z`;
+      }
+      x += 6;
+    }
+    const w = x - 1;
+    el.innerHTML = `<svg aria-hidden="true" width="${w * scale}" height="${7 * scale}" viewBox="0 0 ${w} 7" shape-rendering="crispEdges"><path fill="currentColor" d="${d}"/></svg>`;
+    if (el.dataset.label) el.setAttribute('aria-label', el.dataset.label);
+  });
+
+  /* ---------------------------------------------------------------
+     2. Pixel envelope, painted on three 48x32 canvases so the card
+        can sit between the back and the front pocket.
+     --------------------------------------------------------------- */
+  const INK = '#b3136e';
+  const edge = (x, tip) => Math.round(tip * (1 - Math.abs(x - 23.5) / 23.5)); // a "V" from the top corners
+  const paint = (id, fn) => {
+    const c = $(id); c.width = 48; c.height = 32;
+    const g = c.getContext('2d');
+    fn((x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); });
+  };
+  paint('#cBack', p => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 48; x++)
+      p(x, y, (x === 0 || x === 47 || y === 0 || y === 31) ? INK : y < 3 ? '#ff9fd0' : '#ffb8dc');
+  });
+  paint('#cPocket', p => {
+    for (let x = 0; x < 48; x++) {
+      const v = edge(x, 17);
+      for (let y = v; y < 32; y++) {
+        let col = (y >= 30 || x >= 46) ? '#ffd6ea' : '#fff5fa';
+        if (x === 0 || x === 47 || y === 31 || y === v) col = INK;
+        p(x, y, col);
+      }
+    }
+    for (let x = 1; x < 23; x++) {               // fold lines up from the bottom corners
+      const y = Math.round(31 - 13 * x / 23);
+      if (y > edge(x, 17)) { p(x, y, '#ffb0d6'); p(47 - x, y, '#ffb0d6'); }
+    }
+  });
+  const flap = (id, body, seal) => paint(id, p => {
+    for (let x = 0; x < 48; x++) {
+      const v = edge(x, 20);
+      for (let y = 0; y <= v; y++) p(x, y, (y === 0 || y === v) ? INK : (y === 1 && seal) ? '#ffffff' : body);
+    }
+    if (seal) {
+      ['.##..##.', '########', '########', '.######.', '..####..', '...##...'].forEach((row, j) =>
+        [...row].forEach((ch, i) => { if (ch === '#') p(20 + i, 9 + j, '#ff2e97'); }));
+      p(21, 10, '#ffffff');
+    }
+  });
+  flap('#cOut', '#ffe3f1', true);
+  flap('#cIn', '#ffc4e1', false);
+
+  /* ---------------------------------------------------------------
+     3. The drawing. Every stroke gets a start time (--d) and a
+        duration (--t), in seconds from the moment drawing begins.
+     --------------------------------------------------------------- */
+  const ink = (d, cls, start, dur, extra = '') =>
+    `<path class="ink ${cls}" pathLength="1" d="${d}"${extra} style="--d:${start.toFixed(2)}s;--t:${dur}s"/>`;
+
+  const ROSE = {
+    sil:  'M0,26 C-17,26 -31,13 -30,-5 C-30,-15 -25,-23 -17,-25 C-13,-33 -3,-37 6,-33 C14,-35 22,-29 22,-21 C28,-15 31,-6 30,3 C29,16 16,26 0,26 Z',
+    rimR: 'M30,2 C19,-5 3,-2 -8,8 C-14,14 -14,20 -11,24',
+    rimL: 'M-30,-6 C-22,-10 -12,-6 -7,7',
+    inL:  'M-17,-25 C-22,-13 -15,-2 -4.6,5.2',
+    inR:  'M22,-21 C25,-11 20,-3 11,-1.4',
+    swirl:'M4,-12 C0,-16 -6,-13 -5,-8 C-4,-3 5,-3 8,-9 C11,-16 4,-24 -5,-22 C-11,-20 -13,-13 -10,-6',
+    sepL: 'M0,26 C-7,24 -14,28 -17,36 C-9,36 -3,33 0,27',
+    sepR: 'M0,26 C7,24 14,28 17,36 C9,36 3,33 0,27',
+    petR: 'M30,2 C19,-5 3,-2 -8,8 C-14,14 -14,20 -11,24 L0,26 C16,26 29,16 30,3 Z',
+    petL: 'M-30,-6 C-22,-10 -12,-6 -7,7 C-13,13 -14,19 -11,24 C-22,20 -30,10 -30,-6 Z'
+  };
+  const LEAF = { out: 'M0,0 C8,-12 24,-12 34,0 C24,10 8,10 0,0 Z', rib: 'M1,0 Q17,-3 30,0' };
+
+  // x/y = centre of the bloom, r = tilt, k = size, o = when this rose starts
+  const roses = [
+    { x: 80,  y: 232, r: -20, k: 1.05, o: 0,   stem: 'M166,386 C162,370 156,352 148,340 C128,314 99,286 89,258' },
+    { x: 220, y: 232, r: 20,  k: 1.05, o: .24, stem: 'M134,386 C138,370 144,352 152,340 C172,314 201,286 211,258' },
+    { x: 150, y: 192, r: 0,   k: 1.3,  o: .12, stem: 'M150,388 C150,372 151,356 150,340 C147,304 153,262 150,226' }
+  ];
+  const leaves = [
+    { x: 111,   y: 295, r: 160,  k: 1,  o: .38 },
+    { x: 189,   y: 295, r: 20,   k: 1,  o: .62 },
+    { x: 150.3, y: 292, r: -30,  k: .9, o: .50 },
+    { x: 149.2, y: 308, r: -150, k: .9, o: .44 }
+  ];
+
+  let fills = '', lines = '';
+  roses.forEach(r => { lines += ink(r.stem, 'stem', r.o, .65); });
+  leaves.forEach(l => {
+    const tf = `translate(${l.x},${l.y}) rotate(${l.r}) scale(${l.k})`;
+    fills += `<path transform="${tf}" d="${LEAF.out}" fill="#a9e8c6"/>`;
+    lines += `<g transform="${tf}">${ink(LEAF.out, 'leaf', l.o, .4)}${ink(LEAF.rib, 'leaf', l.o + .32, .2)}</g>`;
+  });
+  roses.forEach(r => {
+    const tf = `translate(${r.x},${r.y}) rotate(${r.r}) scale(${r.k})`, o = r.o;
+    fills += `<g transform="${tf}">
+      <path d="${ROSE.sepL}Z" fill="#8fdcb0"/><path d="${ROSE.sepR}Z" fill="#8fdcb0"/>
+      <path d="${ROSE.sil}" fill="url(#rg)"/>
+      <path d="${ROSE.petL}" fill="#fff" opacity=".14"/><path d="${ROSE.petR}" fill="#fff" opacity=".28"/></g>`;
+    lines += `<g transform="${tf}">${
+      ink(ROSE.sepL, 'leaf', o + .55, .22) + ink(ROSE.sepR, 'leaf', o + .62, .22) +
+      ink(ROSE.sil, 'rose', o + .7, .8) +
+      ink(ROSE.rimR, 'rose', o + 1.35, .32) + ink(ROSE.rimL, 'rose', o + 1.5, .22) +
+      ink(ROSE.inL, 'rose', o + 1.62, .22) + ink(ROSE.inR, 'rose', o + 1.72, .2) +
+      ink(ROSE.swirl, 'rose', o + 1.8, .42)}</g>`;
+  });
+
+  // lavender bow where the stems cross
+  const BOW = {
+    loopL: 'M150,340 C137,325 120,328 122,340 C124,352 139,351 150,340 Z',
+    loopR: 'M150,340 C163,325 180,328 178,340 C176,352 161,351 150,340 Z',
+    tailL: 'M149,341 C145,351 141,359 132,365',
+    tailR: 'M151,341 C155,351 159,359 168,365',
+    knot:  'M146,340 C146,335 154,335 154,340 C154,345 146,345 146,340 Z'
+  };
+  const bow =
+    `<g class="fill" style="--d:2.55s"><path d="${BOW.loopL}" fill="#dccbff"/><path d="${BOW.loopR}" fill="#dccbff"/><path d="${BOW.knot}" fill="#c9b3ff"/></g>` +
+    ink(BOW.loopL, 'bow', 1.95, .3) + ink(BOW.loopR, 'bow', 2.08, .3) +
+    ink(BOW.tailL, 'bow', 2.28, .2) + ink(BOW.tailR, 'bow', 2.36, .2) + ink(BOW.knot, 'bow', 2.42, .14);
+
+  // "Te amo" as single pen strokes: [path, start, duration, belongs to "amo"]
+  const WORD = [
+    ['M5,-43 C9,-54 21,-55 32,-50 C43,-45 54,-45 62,-55', 3.00, .28, 0],
+    ['M34,-49 C35,-33 35,-15 32,-7 C29,0 22,2 17,-2', 3.32, .32, 0],
+    ['M46,-9 C53,-10 63,-13 63,-20 C63,-27 52,-29 50,-17 C48,-6 55,0 62,0 C68,0 73,-5 76,-10', 3.70, .30, 0],
+    ['M116,-22 C112,-29 100,-29 98,-16 C96,-4 104,1 110,-2 C115,-5 117,-14 117,-26 C117,-14 116,-4 120,-1 C123,1 127,-4 130,-10', 4.10, .36, 1],
+    ['M130,-10 C132,-15 133,-21 134,-26 L134,0 C134,-14 137,-27 144,-27 C150,-27 150,-18 150,0 C150,-14 153,-27 160,-27 C166,-27 166,-18 166,-7 C166,-1 170,1 174,-2 C178,-5 181,-9 181,-13', 4.46, .46, 1],
+    ['M181,-13 C181,-20 186,-26 192,-26 C186,-26 181,-20 181,-13 C181,-6 186,0 192,0 C198,0 203,-6 203,-13 C203,-20 198,-26 192,-26 C196,-21 204,-20 211,-25', 4.92, .34, 1]
+  ];
+  // an outer and an inner stroke per letter: together they read as an outlined letter that later fills pink
+  const word = cls => WORD.map(([d, start, dur, amo]) =>
+    ink(d, cls, start, dur, amo ? ' transform="translate(6,0)"' : '')).join('');
+
+  art.innerHTML =
+    `<defs><radialGradient id="rg" gradientUnits="userSpaceOnUse" cx="0" cy="-8" r="38">
+       <stop offset="0" stop-color="#ff4fa0"/><stop offset=".6" stop-color="#ff86c0"/><stop offset="1" stop-color="#ffb0d8"/>
+     </radialGradient></defs>
+     <g transform="translate(0,-8)">
+       <g class="fill" style="--d:2.55s">${fills}</g>${lines}${bow}
+     </g>
+     <g transform="translate(8.9,108) scale(1.22) skewX(-10)">${word('w-out')}${word('w-in')}</g>`;
+
+  /* ---------------------------------------------------------------
+     4. The sequence (milliseconds after the click).
+     --------------------------------------------------------------- */
+  const T = { slide: 430, rise: 1300, draw: 1950, done: 1950 + 5300 };
+  const STEPS = ['is-open', 'is-slide', 'is-rise', 'is-draw', 'is-done'];
+  let state = 'idle', timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  function start(ev) {
+    if (state !== 'idle') return;
+    state = 'play';
+    // freeze the bounce where it is, then let it ease back to rest
+    const y = new DOMMatrixReadOnly(getComputedStyle(scene).transform).m42 || 0;
+    win.classList.remove('idle', 'replaying');
+    scene.style.transition = 'none';
+    scene.style.transform = `translateY(${y}px)`;
+    void scene.offsetWidth;
+    scene.style.transition = '';
+    scene.style.transform = '';
+
+    win.classList.add('is-open');
+    at(T.slide, () => win.classList.add('is-slide'));
+    at(T.rise,  () => win.classList.add('is-rise'));
+    at(T.draw,  () => win.classList.add('is-draw'));
+    at(T.done,  () => { state = 'done'; win.classList.add('is-done'); say.textContent = 'Te amo'; burst(); });
+
+    if (ev && ev.clientX) for (let i = 0; i < 6; i++) spark(ev.clientX + rnd(-14, 14), ev.clientY + rnd(-14, 14), 'trail');
+  }
+
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    win.classList.add('no-anim');
+    win.classList.remove(...STEPS);
+    say.textContent = '';
+    void win.offsetWidth;
+    win.classList.remove('no-anim');
+  }
+
+  hit.addEventListener('click', start);
+  replay.addEventListener('click', () => {
+    reset();
+    win.classList.add('idle', 'replaying');
+    state = 'wait';
+    at(650, () => { state = 'idle'; start(); });
+  });
+
+  /* ---------------------------------------------------------------
+     5. Sparkles: cursor trail, twinkles, and the finishing burst.
+     --------------------------------------------------------------- */
+  const COLORS = ['#ff2e97', '#ffffff', '#c9b3ff', '#ff8cc6'];
+  let live = 0;
+  function spark(x, y, kind, size) {
+    if (live > 70) return;
+    const el = document.createElement('i');
+    el.className = 'sp ' + kind;
+    el.style.cssText = `left:${x}px;top:${y}px;--z:${size || pick([7, 14, 14, 21])}px;--c:${pick(COLORS)};--dx:${rnd(-18, 18)}px;--dy:${rnd(10, 36)}px`;
+    el.innerHTML = '<b></b>';
+    fx.appendChild(el); live++;
+    el.addEventListener('animationend', () => { el.remove(); live--; }, { once: true });
+  }
+  // a random point just outside a rectangle
+  function around(r, pad) {
+    const w = r.width + pad * 2, h = r.height + pad * 2, p = Math.random() * (w + h) * 2;
+    const [x, y] = p < w ? [p, 0] : p < w + h ? [w, p - w] : p < 2 * w + h ? [p - w - h, h] : [0, p - 2 * w - h];
+    return [r.left - pad + x + rnd(-8, 8), r.top - pad + y + rnd(-8, 8)];
+  }
+  function burst() {
+    for (let i = 0; i < 22; i++) setTimeout(() => {
+      if (state === 'done') spark(...around(card.getBoundingClientRect(), 6), 'pop', pick([14, 21, 21, 28]));
+    }, i * 40);
+  }
+
+  if (!calm) {
+    let last = 0;
+    const trail = (x, y) => {
+      const now = performance.now();
+      if (now - last < 45) return;
+      last = now; spark(x, y, 'trail');
+    };
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') trail(e.clientX, e.clientY); }, { passive: true });
+    addEventListener('touchmove', e => { const t = e.touches[0]; if (t) trail(t.clientX, t.clientY); }, { passive: true });
+    setInterval(() => {                           // gentle twinkles around whatever is on show
+      if (document.hidden) return;
+      const target = state === 'idle' ? scene : state === 'done' ? card : null;
+      if (target) spark(...around(target.getBoundingClientRect(), 16), 'pop');
+    }, 520);
+  }
+})();
+</script>
+</body>
+</html>
